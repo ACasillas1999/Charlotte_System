@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor de Red - Fibra Óptica</title>
+    <!-- Librería Vis.js para el mapa de red -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style type="text/css">
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #1e1e2f; /* Fondo oscuro "Modo NOC" */
+            color: #fff; 
+            margin: 0; 
+            padding: 20px; 
+        }
+        h1 { text-align: center; font-weight: 300; }
+        
+        #mynetwork {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #444;
+            background-color: #2b2b40;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s;
+        }
+        
+        .controls { text-align: center; margin-top: 20px; }
+        button { 
+            padding: 10px 20px; 
+            background-color: #e74c3c; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            transition: 0.3s; 
+        }
+        button:hover { background-color: #c0392b; }
+        .success-btn { background-color: #2ecc71; margin-left: 10px; }
+        .success-btn:hover { background-color: #27ae60; }
+    </style>
+</head>
+<body>
+
+    <h1>🖥️ Topología Visual - Monitoreo de Red</h1>
+    <p style="text-align: center; color: #aaa;">Arrástra los iconos, usa la rueda del ratón para Zoom. Haz clic en los botones para simular un cable cortado.</p>
+    
+    <!-- Aquí es donde la librería dibujará el mapa -->
+    <div id="mynetwork"></div>
+
+    <div class="controls">
+        <button onclick="simularCaidaFibra()">💥 Simular corte de Fibra (OLT -> Nodo Sur)</button>
+        <button class="success-btn" onclick="simularRestauracion()">✅ Restaurar Conexión</button>
+    </div>
+
+    <!-- Script de lógica usando Vis.js -->
+    <script type="text/javascript">
+        // 1. Definir los equipos (Nodos/Routers)
+        var nodes = new vis.DataSet([
+            { id: 1, label: 'Router Principal\n(Core)', shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/3014/3014466.png', size: 40, font: {color: 'white'} },
+            { id: 2, label: 'OLT Central\n(Fibra)', shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/2884/2884614.png', size: 35, font: {color: 'white'} },
+            { id: 3, label: 'Nodo Norte\n(Switch)', shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/3673/3673752.png', size: 30, font: {color: 'white'} },
+            { id: 4, label: 'Nodo Sur\n(Switch)', shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/3673/3673752.png', size: 30, font: {color: 'white'} },
+            { id: 5, label: 'Cliente Empresa A', shape: 'dot', color: '#3498db', font: {color: 'white'} },
+            { id: 6, label: 'Cliente Residencial B', shape: 'dot', color: '#3498db', font: {color: 'white'} }
+        ]);
+
+        // 2. Definir las conexiones (Enlaces / Cables de Fibra)
+        var edges = new vis.DataSet([
+            { id: 'e1', from: 1, to: 2, label: '10 Gbps', color: { color: '#2ecc71', highlight: '#2ecc71' }, width: 3 }, // Core a OLT
+            { id: 'e2', from: 2, to: 3, label: 'Fibra (Activa)', color: { color: '#2ecc71' }, width: 3 }, // OLT a Nodo Norte
+            { id: 'e3', from: 2, to: 4, label: 'Fibra (Activa)', color: { color: '#2ecc71' }, width: 3 }, // OLT a Nodo Sur
+            { id: 'e4', from: 3, to: 5, color: '#95a5a6', width: 2, dashes: true }, // Nodo Norte a Cliente
+            { id: 'e5', from: 4, to: 6, color: '#95a5a6', width: 2, dashes: true }  // Nodo Sur a Cliente
+        ]);
+
+        // 3. Configurar la red virtual y las físicas (gravedad/resortes)
+        var container = document.getElementById('mynetwork');
+        var data = { nodes: nodes, edges: edges };
+        var options = {
+            physics: {
+                stabilization: true,
+                barnesHut: { gravitationalConstant: -3000, springLength: 150 } // Esto hace que se separen solos
+            },
+            interaction: {
+                zoomView: true,
+                dragNodes: true
+            }
+        };
+
+        // 4. Iniciar la gráfica dibujando todo
+        var network = new vis.Network(container, data, options);
+
+        // --- FUNCIONES PARA SIMULAR EL TIEMPO REAL (Lo que haría tu base de datos) ---
+
+        // Función que simula que el script de Backend (Ping) detectó que se cortó la fibra
+        function simularCaidaFibra() {
+            // Cambiamos el color de la conexión (Fibra) a rojo y hacemos que parpadee
+            edges.update({ id: 'e3', color: { color: '#e74c3c' }, label: 'CORTADA (0 Mbps)', width: 5, dashes: true});
+            // Ponemos el Nodo Sur en rojo (como Inalcanzable) y lo hacemos más grande para alertar
+            nodes.update({ id: 4, label: 'Nodo Sur\n(INACCESIBLE)', font: {color: '#e74c3c'}, size: 40 });
+            
+            // Efecto visual global de pánico
+            document.getElementById('mynetwork').style.borderColor = '#e74c3c';
+            document.getElementById('mynetwork').style.boxShadow = '0 0 25px rgba(231, 76, 60, 0.9)';
+        }
+
+        // Función que simula que el Backend detectó que regresó el Ping
+        function simularRestauracion() {
+            edges.update({ id: 'e3', color: { color: '#2ecc71' }, label: 'Fibra (Activa)', width: 3, dashes: false});
+            nodes.update({ id: 4, label: 'Nodo Sur\n(Switch)', font: {color: 'white'}, size: 30 });
+            
+            document.getElementById('mynetwork').style.borderColor = '#444';
+            document.getElementById('mynetwork').style.boxShadow = '0 4px 15px rgba(0,0,0,0.5)';
+        }
+    </script>
+</body>
+</html>
