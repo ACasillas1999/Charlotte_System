@@ -1005,6 +1005,7 @@ app.delete('/api/nodos/:id', async (req, res) => {
     edges = edges.filter((e) => e.source !== idNodoEliminar && e.target !== idNodoEliminar);
     logs = logs.filter((l) => String(l.nodo_id) !== String(idNodoEliminar));
     pendingOfflineAlert.delete(idNodoEliminar);
+    alreadyAlerted.delete(idNodoEliminar);
     nodeLatencyById.delete(idNodoEliminar);
     nodePacketLossById.delete(idNodoEliminar);
     deletingNodeIds.delete(idNodoEliminar);
@@ -1179,6 +1180,7 @@ app.delete('/api/views/:id', async (req, res) => {
       nodeLatencyById.delete(nodeId);
       nodePacketLossById.delete(nodeId);
       pendingOfflineAlert.delete(nodeId);
+      alreadyAlerted.delete(nodeId);
       deletingNodeIds.delete(nodeId);
     }
 
@@ -1839,9 +1841,9 @@ async function initNetworkMonitor() {
             }
           }
         } else if (currentStatus === 'offline' && pendingOfflineAlert.has(node.id) && !alreadyAlerted.has(node.id)) {
-          // Si sigue caído, verificamos si ya pasaron 10 segundos (10,000 milisegundos)
+          // Si sigue caído, verificamos si ya pasaron 30 segundos (30,000 milisegundos)
           const dropTime = pendingOfflineAlert.get(node.id);
-          if (Date.now() - dropTime >= 10000) {
+          if (Date.now() - dropTime >= 30000) {
             sendWhatsAppAlert(node.label, node.ip, true);
             alreadyAlerted.add(node.id); // Marcamos para no volver a hacer spam en los sig. ciclos
           }

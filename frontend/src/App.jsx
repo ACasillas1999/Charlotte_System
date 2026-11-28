@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   ReactFlow,
   useNodesState,
@@ -703,7 +703,7 @@ function AlertsConfigView({ apiBase, theme = 'dark' }) {
           <div style={{ background: isDark ? '#111827' : '#f8fafc', borderRadius: '12px', padding: '16px', border: `1px solid ${borderColor}`, fontSize: '13px', color: textMuted, lineHeight: 1.6 }}>
             <strong style={{ color: textPrimary }}>Cómo funcionan las alertas:</strong>
             <ul style={{ margin: '8px 0 0', paddingLeft: '20px' }}>
-              <li><strong>WhatsApp:</strong> Se dispara después de 2 pings fallidos (~10 seg) para evitar falsos positivos. También notifica cuando el equipo se recupera.</li>
+              <li><strong>WhatsApp:</strong> Se dispara si el equipo permanece caído por al menos 30 segundos para evitar falsos positivos. También notifica cuando el equipo se recupera.</li>
               <li><strong>Correo:</strong> Se envía automáticamente a las <strong>{String(reportHour).padStart(2,'0')}:00 hrs</strong> con todos los eventos del día y el estado de sucursales WAN.</li>
             </ul>
           </div>
